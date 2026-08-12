@@ -1,0 +1,6 @@
+# The scripts in this repo are run on Linux hosts, by people who cloned from
+# Windows as often as not. Without this, a CRLF checkout turns the shebang into
+# `#!/bin/sh\r` and the kernel reports "bad interpreter: No such file or
+# directory", which reads as a missing shell rather than a line ending.
+* text=auto eol=lf
+*.sh text eol=lf

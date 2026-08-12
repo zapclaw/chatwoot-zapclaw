@@ -1,0 +1,76 @@
+name: Problema na configuração / Setup problem
+description: A caixa de entrada não conecta, webhooks falham, ou o envio não funciona.
+title: "[setup] "
+labels: ["setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir: rode `./scripts/preflight.sh` e leia `docs/troubleshooting.md`.
+        O preflight resolve a maioria dos casos em 30 segundos e não imprime segredo nenhum.
+
+        Before opening: run `./scripts/preflight.sh` and read `docs/troubleshooting.md`.
+
+  - type: checkboxes
+    id: no-secrets
+    attributes:
+      label: Confirmação obrigatória
+      options:
+        - label: >
+            Confirmo que não colei nenhuma API key, token, segredo de assinatura,
+            número de telefone real ou URL de webhook de cliente neste issue.
+          required: true
+
+  - type: input
+    id: chatwoot-version
+    attributes:
+      label: Versão do Chatwoot
+      description: Exatamente como aparece em Super Admin, ou a tag da imagem.
+      placeholder: "4.16.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: Como o Chatwoot está implantado
+      options:
+        - Docker Compose
+        - Kubernetes / Helm
+        - Instalação direta (Linux)
+        - Outro
+    validations:
+      required: true
+
+  - type: textarea
+    id: preflight
+    attributes:
+      label: Saída do preflight
+      description: >
+        Cole a saída completa de `./scripts/preflight.sh`. Ela não contém segredos.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: O que acontece
+      description: >
+        O sintoma literal. Se houver código HTTP ou mensagem de erro, copie a string
+        exata: é por ela que a busca encontra casos parecidos.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que você esperava
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        Mantido por uma pessoa só, resposta por melhor esforço. Para assuntos de
+        conta ou cobrança, escreva para contato@zapclaw.app em vez de abrir um issue.
