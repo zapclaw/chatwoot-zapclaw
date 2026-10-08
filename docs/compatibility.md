@@ -1,35 +1,41 @@
 # Chatwoot compatibility
 
-An honest matrix. A row marked **not yet tested** means exactly that: nobody has run
-this combination end to end from an empty database. An untested row that says so is
-more useful than a green checkmark nobody earned.
+The setup in the [README](../README.md#setup) is written for **Chatwoot 4.18 and later**.
+The same steps work on older releases, with the differences below. To see which version
+you run, open `https://chatwoot.your-domain.com/api`: the response starts with
+`"version"`.
 
-If you run a combination that is not listed, please
-[open an issue](../../issues/new?template=setup-problem.yml) with the result, whether it
-worked or not. Failures are the more valuable report.
+| Chatwoot | Sends through ZapClaw | Checks the webhook signature | Notes |
+|---|---|---|---|
+| 4.18 and later | yes | yes, per inbox | Everything in the README applies as written. |
+| 4.14 to 4.17 | yes | yes, per inbox | Creating the inbox also triggers a failed registration at Meta and a "connection has expired" email. Ignore it. |
+| 2.15 to 4.13 | yes | **no** | Anyone who knows your Chatwoot URL can post fake inbound messages. Upgrade. |
+| before 2.15 | **no** | **no** | No `WHATSAPP_CLOUD_BASE_URL`, so Chatwoot cannot send through ZapClaw. Upgrade. |
 
-| Chatwoot | Honours `WHATSAPP_CLOUD_BASE_URL` | Inbox creation | Template sync | Status |
-|---|---|---|---|---|
-| 4.x | expected yes | not yet tested | not yet tested | **not yet tested** |
-| 3.x | expected yes | not yet tested | not yet tested | **not yet tested** |
-| 2.x and earlier | **no** | n/a | n/a | needs the patch below |
+These rows come from Chatwoot's source, and the 4.18 row was also checked on a local
+Chatwoot 4.18.0 install in October 2026. If you run a combination and it behaves
+differently, please [open an issue](https://github.com/zapclaw/chatwoot-zapclaw/issues/new?template=setup-problem.yml) with the result. Failures
+are the more valuable report.
 
-## The pre-3.x problem
+## Calls Chatwoot still makes to Meta
 
-Chatwoot releases before 3.x ignore `WHATSAPP_CLOUD_BASE_URL` and call
-`graph.facebook.com` unconditionally. Two options:
+`WHATSAPP_CLOUD_BASE_URL` covers sending, media, templates and the credential checks. A
+few newer Chatwoot features call `graph.facebook.com` at a fixed address instead, with
+the inbox's API key, which is your ZapClaw key. Meta rejects that key every time, so none
+of these calls can act on your number, but they explain some of what you will see:
 
-1. **Upgrade.** This is the right answer. A patched image has to be re-patched on every
-   Chatwoot release, forever.
-2. **Patch**, if upgrading is genuinely not available to you. In
-   `app/services/whatsapp/providers/whatsapp_cloud_service.rb`, make `api_base_path`
-   read:
+- **Creating the inbox:** the 4.18 guided setup (refused with *Invalid OAuth access
+  token*); the older form; and, on 4.10.1 to 4.17, the API call too. The last two end in
+  the "connection has expired" email.
+- **Account health:** since 4.16.2, every 6 hours, and whenever you open the inbox's
+  *Account Health* tab, Chatwoot asks Meta for the number's quality and status. The
+  scheduled check fails quietly; the tab shows an authorization error. Messaging is not
+  affected.
+- **Deleting the inbox:** one call to clear the number's webhook override at Meta. It
+  fails, Chatwoot logs it, and the inbox is deleted anyway.
 
-   ```ruby
-   ENV.fetch('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')
-   ```
-
-   Rebuild the image and restart both the web and the Sidekiq containers.
+Give Chatwoot an API key of its own, so it can be revoked without touching your other
+integrations.
 
 ## Graph API version
 
@@ -43,8 +49,8 @@ URLs still works, and you do not need to match versions.
 response shapes and error envelope match the Graph API, and the API key is accepted as
 `X-API-Key`, as `Authorization: Bearer` and as `?access_token=`.
 
-**Not asserted**: that any specific Chatwoot release has been run end to end against it
-by the maintainer. Run `scripts/preflight.sh` first. It exercises every call Chatwoot
-makes during inbox creation and template sync without sending a message to anybody, so a
-clean run tells you the ZapClaw side answers those calls before you change anything in
+**Not asserted**: that every Chatwoot release in the table has been run end to end with
+a live number. Run `scripts/preflight.sh` first. It exercises the lookups Chatwoot makes
+during inbox creation and template sync without sending a message to anybody, so a clean
+run tells you the ZapClaw side answers those calls before you change anything in
 Chatwoot. It does not exercise the inbound direction.

@@ -1,13 +1,16 @@
 # Illustrative fragment, not a complete Chatwoot deployment.
 #
-# It shows WHERE the two ZapClaw variables go in a standard Chatwoot compose file.
-# Take the two env lines and add them to the compose you already run. Start from
+# It shows WHERE the ZapClaw variable goes in a standard Chatwoot compose file.
+# Take the env line and add it to the compose you already run. Start from
 # Chatwoot's own docker-compose if you do not have one:
 # https://www.chatwoot.com/docs/self-hosted/deployment/docker
 #
-# The variables must be present on BOTH services. `rails` serves the inbound webhook
-# and `sidekiq` performs the outbound sends, so setting them on only one leaves half
-# the integration still calling graph.facebook.com.
+# The variable must be present on BOTH services. `rails` serves the web app and
+# the inbound webhook, and `sidekiq` sends the replies, so setting it on only
+# one leaves part of Chatwoot still calling graph.facebook.com.
+#
+# There is no signing secret here on purpose: Chatwoot checks the signature per
+# inbox, with the app_secret set when the inbox is created (README.md, step 6).
 
 services:
   rails:
@@ -15,7 +18,6 @@ services:
     env_file: .env
     environment:
       # --- ZapClaw ---------------------------------------------------------
-      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET}
       WHATSAPP_CLOUD_BASE_URL: ${WHATSAPP_CLOUD_BASE_URL}
       # ---------------------------------------------------------------------
     entrypoint: docker/entrypoints/rails.sh
@@ -32,10 +34,8 @@ services:
     env_file: .env
     environment:
       # --- ZapClaw ---------------------------------------------------------
-      # Required here too. Restarting only the web container after changing
-      # these is why an inbox sits in "Connecting..." while everything looks
-      # correctly configured.
-      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET}
+      # Required here too. Without it, replies written in Chatwoot never
+      # reach WhatsApp while everything else looks correctly configured.
       WHATSAPP_CLOUD_BASE_URL: ${WHATSAPP_CLOUD_BASE_URL}
       # ---------------------------------------------------------------------
     command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']

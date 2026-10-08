@@ -7,38 +7,76 @@ Chatwoot side often only shows that something was rejected.
 
 ---
 
-## Chatwoot rejects every webhook with 401, or logs a signature mismatch
+## Chatwoot answers 401 to every delivery, or to Send test event
 
-`WHATSAPP_APP_SECRET` on Chatwoot does not match the **signing secret** on the ZapClaw
-webhook page.
+Either no inbox matches the number, or the inbox's `app_secret` differs from the signing
+secret.
 
-It has to match byte for byte. Trailing whitespace counts. A quoted value in a `.env`
-file counts, because Docker Compose passes the quotes through as part of the string.
-Re-paste using the copy button in the dashboard rather than selecting the text.
+Chatwoot picks the inbox from the business phone number and the Phone Number ID inside
+the payload, then checks `X-Hub-Signature-256` with that inbox's `app_secret`. Check that:
 
-```sh
-# Confirm what the container actually received, not what the file says
-docker compose exec rails printenv WHATSAPP_APP_SECRET | cat -A | tail -1
-```
+- the inbox's phone number is this WhatsApp number in E.164 (`+`, country code and
+  number, no spaces);
+- its `phone_number_id` is the one on the ZapClaw Chatwoot panel;
+- its `app_secret` matches the *Signing secret* of the Chatwoot section byte for byte.
+  Trailing whitespace counts.
 
-`cat -A` marks the end of the line with `$`. Anything between the last secret character
-and that `$` is the bug.
+After generating a new signing secret in ZapClaw, update `app_secret` on every inbox
+(see [the README](../README.md#followed-an-earlier-version-of-this-guide)). Until you do,
+each delivery stays in **Logs**, where you can resend it once the inbox is updated.
+
+Send test event addresses your first connected number, so that number needs an inbox too.
+
+`WHATSAPP_APP_SECRET` in Chatwoot's environment plays no part in this. Chatwoot ignores
+it on a standard install; remove it.
 
 ---
 
-## Chatwoot returns 404 for every webhook
+## Chatwoot returns 404
 
-ZapClaw posts to `<your-base>/webhooks/whatsapp/<phone_number_id>`. That route only
-exists in Chatwoot **after** an inbox of type *WhatsApp Cloud* has been created for that
-phone number ID.
+Chatwoot serves `/webhooks/whatsapp/...` on every install, so a 404 means the request
+never reached that route.
 
-Create the inbox first, then send another message to the number from a real phone.
-Ordering matters here, and the error is silent in the other direction: creating the inbox
-succeeds even though no webhook has ever arrived.
+The usual cause is a URL with a path in it. Use the bare base
+(`https://chatwoot.your-domain.com`, not `.../app`): ZapClaw appends
+`/webhooks/whatsapp/<phone_number_id>` to it. A reverse proxy that does not forward
+`/webhooks` gives the same result.
 
-Send a real message rather than using the Replay button in the dashboard Logs. Replay
-currently reposts in native mode, so for a Chatwoot destination it targets the bare base
-URL with the wrong signature header, and its failure tells you nothing about the inbox.
+---
+
+## "Invalid OAuth access token" when adding the inbox in Chatwoot
+
+That is the guided WhatsApp Cloud setup of Chatwoot 4.18 checking your ZapClaw key with
+Meta at a fixed `graph.facebook.com` address. Meta rejects it and the inbox is never
+created.
+
+Create the inbox with the API call in [step 6 of the README](../README.md#setup).
+
+---
+
+## "Your Whatsapp connection has expired" email right after creating the inbox
+
+The inbox came from the older WhatsApp Cloud form, or your Chatwoot is older than 4.18.
+Either way Chatwoot tried to register the number at `graph.facebook.com` with your ZapClaw
+key, and Meta refused it.
+
+Messages still flow, and the email is safe to ignore. The API call in the README sets
+`source: manual_setup_v2`, which stops that attempt on 4.18 and later.
+
+---
+
+## Replies written in Chatwoot never reach WhatsApp
+
+Chatwoot sends replies from its Sidekiq worker, so `WHATSAPP_CLOUD_BASE_URL` has to be set
+there as well as on the web container, and the worker restarted.
+
+```sh
+docker compose restart sidekiq rails
+docker compose exec sidekiq printenv WHATSAPP_CLOUD_BASE_URL
+```
+
+The second command is the real check. If it prints nothing, the variable is set on the
+wrong service in your compose file, and Chatwoot is still sending replies to Meta.
 
 ---
 
@@ -51,47 +89,6 @@ probe which numbers exist.
 
 Check both on the *Connections* page. On an agency account, confirm you took the
 key from the same client the number belongs to.
-
----
-
-## Chatwoot keeps calling graph.facebook.com
-
-Chatwoot releases before 3.x ignore `WHATSAPP_CLOUD_BASE_URL`.
-
-Confirm which you run:
-
-```sh
-docker compose exec rails cat /app/config/app.yml | grep -i version
-```
-
-If you are on a pre-3.x release, either upgrade, or patch
-`app/services/whatsapp/providers/whatsapp_cloud_service.rb` so `api_base_path` reads:
-
-```ruby
-ENV.fetch('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')
-```
-
-then rebuild the image and restart. Upgrading is the better answer: a patched image has
-to be re-patched on every Chatwoot release forever.
-
----
-
-## The inbox is stuck on "Connecting" or "Pending"
-
-Almost always Chatwoot still calling Meta directly because the environment change has
-not reached the process doing the work.
-
-Restart the **Sidekiq workers**, not only the web containers. Webhook subscription and
-outbound sending run in Sidekiq, so a web-only restart produces exactly this symptom: a
-UI that looks configured and a channel that never connects.
-
-```sh
-docker compose restart sidekiq rails
-docker compose exec sidekiq printenv WHATSAPP_CLOUD_BASE_URL
-```
-
-The second command is the real check. If it prints nothing, the variable is set on the
-wrong service in your compose file.
 
 ---
 
@@ -122,5 +119,5 @@ Open the ZapClaw dashboard Logs, find the failing delivery, and copy the raw res
 body Chatwoot returned. That string is what to search for, or to include when you write
 to [contato@zapclaw.app](mailto:contato@zapclaw.app).
 
-The full setup guide, with the field-by-field comparison of the native and Chatwoot
-destinations, is at <https://zapclaw.app/docs.html#chatwoot>.
+The full setup guide is at
+<https://zapclaw.app/docs.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw#chatwoot>.

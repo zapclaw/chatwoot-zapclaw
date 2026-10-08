@@ -7,8 +7,9 @@
 # A clean run means the ZapClaw side answers the calls Chatwoot makes during
 # inbox creation and template sync, so a SEND that fails after this is Chatwoot
 # configuration rather than credentials. It says nothing about the inbound
-# direction: messages reaching Chatwoot depend on the signing secret and the
-# base URL, both covered in docs/troubleshooting.md.
+# direction: messages reaching Chatwoot depend on the Chatwoot URL in ZapClaw
+# and on the inbox's phone number and app_secret, all covered in
+# docs/troubleshooting.md.
 #
 # Usage:
 #   ZAPCLAW_API_KEY=zc_live_xxx ./scripts/preflight.sh <waba_id> <phone_number_id>
@@ -117,9 +118,10 @@ echo ""
 if [ "$FAIL" -eq 0 ]; then
   echo "$PASS passed, 0 failed."
   echo "The ZapClaw side answers every call Chatwoot makes to create the inbox."
-  echo "Create it now: Inboxes, then WhatsApp, then WhatsApp Cloud."
-  echo "If messages later fail to ARRIVE in Chatwoot, that is the signing secret"
-  echo "or the base URL, not this. See docs/troubleshooting.md."
+  echo "Create it now with the API call in README.md, step 6, not from the"
+  echo "WhatsApp Cloud screen. If messages later fail to ARRIVE in Chatwoot, that"
+  echo "is the Chatwoot URL in ZapClaw or the inbox's phone number or app_secret,"
+  echo "not this. See docs/troubleshooting.md."
   exit 0
 fi
 

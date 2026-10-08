@@ -3,9 +3,9 @@
 # the exact header style Chatwoot's WhatsappCloudService sends.
 #
 # Run this BEFORE touching your Chatwoot configuration. It exercises the same code
-# path Chatwoot will use, so a 200 here means the integration will work and any later
-# failure is on the Chatwoot side. A failure here is a ZapClaw credential or number
-# problem, and no amount of Chatwoot configuration will fix it.
+# path Chatwoot will use, so a 200 here means sending works and a later send failure
+# is on the Chatwoot side. A failure here is a ZapClaw credential or number problem,
+# and no amount of Chatwoot configuration will fix it.
 #
 # Usage:
 #   ./scripts/send-test-message.sh <phone_number_id> <recipient_e164> <zapclaw_api_key>
@@ -75,9 +75,10 @@ echo ""
 
 case "$STATUS" in
   200|201)
-    echo "OK. Chatwoot will work against this endpoint, because it is the same code path."
-    echo "Next: paste the two variables from .env.example into Chatwoot and restart it,"
-    echo "including the Sidekiq workers."
+    echo "OK. Chatwoot sends through this same endpoint and code path."
+    echo "Next: set WHATSAPP_CLOUD_BASE_URL from .env.example on Chatwoot's web and"
+    echo "Sidekiq services, restart both, and create the inbox with the API call in"
+    echo "README.md, step 6."
     exit 0
     ;;
   401)

@@ -8,8 +8,9 @@ scraped within minutes, and deleting the issue does not recall it.
 Never include in a public issue:
 
 - a ZapClaw API key (`zc_live_...`)
-- a webhook signing secret (`whsec_...`)
-- the value of `WHATSAPP_APP_SECRET`
+- a webhook signing secret (`whsec_...`), which is also the `app_secret` of your
+  Chatwoot inboxes
+- your Chatwoot access token (the `api_access_token` header)
 - a real customer phone number
 - a customer's webhook URL
 - a WABA id or phone number id belonging to someone else

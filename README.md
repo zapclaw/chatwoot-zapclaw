@@ -1,192 +1,168 @@
-# Chatwoot on the official WhatsApp Cloud API, without Meta App Review
+# Chatwoot on the official WhatsApp Cloud API without Meta App Review, with the number still on your phone
 
-Connect **Chatwoot self-hosted** to the **official WhatsApp Cloud API** through
-[ZapClaw](https://zapclaw.app), a WhatsApp gateway that speaks Meta's dialect. Two
-environment variables and a restart. No code changes, no fork, no Meta app of your own.
+Run **Chatwoot self-hosted** on the **official WhatsApp Cloud API** while the same
+number keeps working in the **WhatsApp Business app** on your phone, through WhatsApp
+Coexistence. [ZapClaw][home] is a WhatsApp Business API gateway on Meta's official Cloud
+API: it connects the number and answers Chatwoot's built-in WhatsApp Cloud channel in
+Meta's own format, so there is nothing to fork and no code to change.
 
-> ZapClaw is a WhatsApp Business API gateway for the official Meta Cloud API. This
-> repository is the reference setup for its Chatwoot compatibility mode.
+**[Start free][register]** · [Chatwoot guide][docs] · [Pricing][pricing] · [Português](README.pt-BR.md)
 
-## The problem this solves
+## What ZapClaw adds
 
-Chatwoot ships a native **WhatsApp Cloud** channel. Pointing it at Meta directly means
-you personally go through Meta App creation, Business Verification and Tech Provider
-onboarding before you can connect a single number. For an agency onboarding clients,
-that is the whole project, and it happens before any customer value exists.
+- **The number stays on the phone.** With Coexistence the WhatsApp Business app keeps
+  working alongside Chatwoot. Meta opens Coexistence only to Tech Providers and
+  Solution Partners ([Meta][meta-coex]).
+- **Your clients' numbers, without a Meta app of your own.** An app that other
+  businesses use needs Advanced access through Meta's App Review
+  ([Meta][meta-review]). Your clients connect through ZapClaw's Embedded Signup instead.
+- **Chatwoot and your own automation on the same number.** Chatwoot and a native
+  webhook are separate destinations, and both can be on at once.
 
-ZapClaw exposes a Meta-compatible REST surface. Chatwoot's own
-`WhatsappCloudService` talks to it unmodified, because the request bodies, response
-shapes and error envelope are the same ones the Graph API returns. Your customers
-connect their numbers through ZapClaw's Embedded Signup, which runs on Meta's official
-Coexistence flow, so the number keeps working in the WhatsApp Business app on the phone at
-the same time.
+## When to go straight to Meta
 
-## What changes on your side
-
-```diff
-# chatwoot/.env
-+ WHATSAPP_APP_SECRET=whsec_your_signing_secret
-+ WHATSAPP_CLOUD_BASE_URL=https://api.zapclaw.app
-```
-
-That is the entire diff. `WHATSAPP_APP_SECRET` is what Chatwoot uses to verify the
-`X-Hub-Signature-256` on inbound webhooks. `WHATSAPP_CLOUD_BASE_URL` sends Chatwoot's
-outbound calls to ZapClaw instead of `graph.facebook.com`.
-
-See [`.env.example`](.env.example) and
-[`docker-compose.example.yml`](docker-compose.example.yml).
+If it is your own number and you do not need it in the WhatsApp Business app, connect
+Chatwoot to the Cloud API directly. Meta does not ask a business that uses the API for
+itself for App Review ([Meta][meta-review]), there is no platform fee, and Chatwoot's
+WhatsApp Cloud channel already does it.
 
 ## Setup
 
-1. **Create a ZapClaw account** at [zapclaw.app](https://zapclaw.app) and connect your
-   WhatsApp number through Embedded Signup. You do not create a Meta app.
-2. **Create an API key** under *API Keys* and copy it. It is shown once.
-3. **Point ZapClaw at Chatwoot.** In *Webhook*, fill the **Chatwoot** section with your
-   Chatwoot base URL, for example `https://chatwoot.your-domain.com`. ZapClaw appends
-   `/webhooks/whatsapp/<phone_number_id>` itself. Save. ZapClaw then shows the signing
-   secret and a ready-to-copy two-line env block on that same page; both appear only
-   after you save.
-4. **Paste that block** on your Chatwoot host and restart Chatwoot. Restart the
-   Sidekiq workers too, not only the web pods.
-5. **Create the inbox** in Chatwoot: *Inboxes* then *WhatsApp* then *WhatsApp Cloud*.
-   - **Phone Number ID** and **Business Account ID**: both on the ZapClaw webhook page.
-   - **API key / Access token**: your ZapClaw API key.
-   - **Webhook verify token**: anything. ZapClaw does not read this field, because Meta
-     sits upstream of ZapClaw, not of Chatwoot.
-6. **Send a test message** from the inbox. It appears in Chatwoot and in the ZapClaw
-   dashboard at the same time.
+Written for Chatwoot 4.18 and later. Older releases: [docs/compatibility.md](docs/compatibility.md).
 
-## Verify before you configure anything
+1. **[Sign up at ZapClaw][register]** (free plan, no card) and connect your number
+   through Embedded Signup.
+2. **API Keys:** create a key for Chatwoot and copy it now. It is shown once.
+3. **Webhook, Chatwoot section:** set the URL to your Chatwoot base, for example
+   `https://chatwoot.your-domain.com`, and save. ZapClaw appends
+   `/webhooks/whatsapp/<phone_number_id>` itself, then shows the signing secret and,
+   for each connected number, the inbox command from step 6 with your values filled in.
+4. **On the Chatwoot host,** add this variable to the web service **and** the Sidekiq
+   worker (`rails` and `sidekiq` in Chatwoot's Compose file), then restart both:
 
-Run the preflight. It performs the checks that fail in practice, in the order they fail,
-**without sending a message to anybody**:
+   ```sh
+   WHATSAPP_CLOUD_BASE_URL=https://api.zapclaw.app
+   ```
+
+   It applies to the whole install: every WhatsApp Cloud inbox on that Chatwoot sends
+   through ZapClaw. Replies go out from Sidekiq, so a worker without it keeps calling
+   Meta. See [`docker-compose.example.yml`](docker-compose.example.yml).
+5. **In Chatwoot,** signed in as an administrator, copy your *Access Token* from
+   *Profile Settings*. Your account ID is the number after `/app/accounts/` in the
+   address bar.
+6. **Create the inbox through Chatwoot's API,** once per number:
+
+   ```sh
+   curl -X POST "https://chatwoot.your-domain.com/api/v1/accounts/<ACCOUNT_ID>/inboxes" \
+     -H "api_access_token: <CHATWOOT_ACCESS_TOKEN>" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "name": "WhatsApp",
+       "channel": {
+         "type": "whatsapp",
+         "phone_number": "+5511999999999",
+         "provider": "whatsapp_cloud",
+         "provider_config": {
+           "api_key": "zc_live_xxx",
+           "phone_number_id": "<PHONE_NUMBER_ID>",
+           "business_account_id": "<WABA_ID>",
+           "source": "manual_setup_v2",
+           "app_secret": "<CHATWOOT_SIGNING_SECRET>"
+         }
+       }
+     }'
+   ```
+
+   - `phone_number`: your WhatsApp number in E.164. Chatwoot finds the inbox for each
+     incoming message by this number and the `phone_number_id`.
+   - `app_secret`: the signing secret from step 3. It turns on Chatwoot's signature
+     check; an inbox without it accepts unsigned requests.
+   - `source: manual_setup_v2` stops Chatwoot from trying to register the number at
+     `graph.facebook.com`.
+
+   Do not use *Inboxes → Add Inbox → WhatsApp → WhatsApp Cloud*. Since Chatwoot 4.18
+   that screen checks the key at `graph.facebook.com`, which rejects a ZapClaw key with
+   *Invalid OAuth access token*.
+7. **Add your agents** in the inbox's *Collaborators* tab. An inbox created through the
+   API starts with none.
+8. **Press *Send test event*** in ZapClaw's Chatwoot section, then send a WhatsApp
+   message to the number. It shows up in Chatwoot.
+
+### Followed an earlier version of this guide?
+
+It had you put `WHATSAPP_APP_SECRET` in Chatwoot's environment and create the inbox from
+the screen. Chatwoot ignores that variable on a standard install, and an inbox without
+`app_secret` accepts unsigned webhooks. Remove the variable and add the secret to each
+inbox, for example from the Rails console
+(`docker compose exec rails bundle exec rails console`):
+
+```ruby
+channel = Inbox.find(<INBOX_ID>).channel
+channel.update!(provider_config: channel.provider_config.merge('app_secret' => '<CHATWOOT_SIGNING_SECRET>'))
+```
+
+The inbox ID is the number after `/settings/inboxes/` in the inbox's settings. The
+API way is in [the guide][docs-app-secret].
+
+## Check your key before touching Chatwoot
 
 ```sh
 ZAPCLAW_API_KEY=zc_live_xxx ./scripts/preflight.sh <waba_id> <phone_number_id>
 ```
 
-It checks the `phone_numbers` lookup Chatwoot makes when creating the inbox, the template
-sync, and that the auth header styles are accepted. A clean run means the ZapClaw side
-answers those calls, so a send that fails after this is Chatwoot configuration and not
-credentials. It says nothing about the inbound direction, which depends on the signing
-secret and the base URL.
+It runs the lookups Chatwoot makes when it creates the inbox and checks that your key
+is accepted, without sending a message to anybody.
+[`scripts/send-test-message.sh`](scripts/send-test-message.sh) sends one real text the
+way Chatwoot does.
 
-To actually send a message, [`scripts/send-test-message.sh`](scripts/send-test-message.sh)
-sends one text through the Meta-compatible endpoint using the exact header style
-Chatwoot uses:
+## How it works
 
-```sh
-./scripts/send-test-message.sh <phone_number_id> <recipient_e164> zc_live_your_key
-```
-
-Or by hand:
-
-```sh
-curl -X POST https://api.zapclaw.app/v25.0/<phone_number_id>/messages \
-  -H "Authorization: Bearer zc_live_xxx" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "messaging_product": "whatsapp",
-    "to": "5511999999999",
-    "type": "text",
-    "text": { "body": "Hello from ZapClaw" }
-  }'
-```
-
-```json
-{
-  "messaging_product": "whatsapp",
-  "contacts": [{ "input": "5511999999999", "wa_id": "5511999999999" }],
-  "messages": [{ "id": "wamid.HBg...", "message_status": "accepted" }]
-}
-```
-
-A 200 means your key and your number work against the endpoint Chatwoot calls, over the
-same code path. It does not prove the whole flow: inbound depends on the signing secret
-and the base URL, both covered in [`docs/troubleshooting.md`](docs/troubleshooting.md).
-
-## Endpoints exposed
-
-These mirror the Graph API exactly.
+ZapClaw posts the raw Meta webhook payload to Chatwoot, signed with
+`X-Hub-Signature-256` (see [`examples/`](examples/inbound-payload.json)), and answers the
+Graph API calls Chatwoot makes:
 
 | Method | Path | Use |
 |---|---|---|
 | `POST` | `/v25.0/{phone_number_id}/messages` | Send any message type |
-| `POST` | `/v25.0/{phone_number_id}/media` | Upload outbound media (multipart) |
+| `POST` | `/v25.0/{phone_number_id}/media` | Upload outbound media |
 | `GET` | `/v25.0/{media_id}` | Resolve an inbound media id to a download URL |
-| `GET` | `/v25.0/{waba_id}/message_templates` | List templates |
-| `GET` | `/v25.0/{waba_id}/phone_numbers` | List numbers. Chatwoot calls this when creating the inbox |
+| `GET` | `/v25.0/{waba_id}/message_templates` | Template sync and credential check |
+| `GET` | `/v25.0/{waba_id}/phone_numbers` | Called when the inbox is created |
 
-The API key is accepted three ways, because Chatwoot is not consistent about which it
-sends: `Authorization: Bearer` on message sends, and `?access_token=` in the query string
-on channel validation and template sync. `X-API-Key`, the native ZapClaw style, also
-works. All three reach the same handler.
+Any version segment works. The API key is accepted as `Authorization: Bearer`,
+`?access_token=` or `X-API-Key`.
 
-## Chatwoot and your own automation, at the same time
+## Limits
 
-You do not have to choose. Chatwoot and a native endpoint are **independent
-destinations**, each with its own URL, signing secret and on/off switch, and both can
-be active on the same number. A common setup is Chatwoot for human support plus a
-native endpoint driving automation. Every inbound message is delivered to each, in the
-shape that destination expects. Turning one on never disables the other.
+These come from Meta's Coexistence, and no provider can lift them:
 
-| | Native | Chatwoot |
+- 20 messages per second per number, whatever your messaging tier.
+- No groups, voice or video calls, ephemeral or view-once messages, and no green badge.
+- Messages the business sends from WhatsApp for Windows or WearOS are not reported to
+  the API.
+
+Running on the official API removes the ban risk that comes from reverse-engineered
+WhatsApp Web clients. It does not make an account unbannable: Meta can still restrict a
+WhatsApp Business Account for quality, policy or verification reasons.
+
+## Guides
+
+| Question | English | Português |
 |---|---|---|
-| Best for | Custom backend, CRM, n8n, Make, Zapier | Chatwoot self-hosted |
-| Inbound payload | ZapClaw envelope `{ event, data, account }` | Raw Meta envelope `{ object, entry[] }`, see [`examples/`](examples/inbound-payload.json) |
-| Inbound signature | `X-ZapClaw-Signature` | `X-Hub-Signature-256` |
-| Outbound API | `/api/v1/send/*` with `X-API-Key` | `/v25.0/{phone_id}/messages` with Bearer |
-| Media URLs | Enriched with `media_url` | Resolve via `GET /v25.0/{media_id}` |
-| Chatwoot env changes | none | 2 vars and a restart |
-| Code you write | the webhook handler | none |
+| What do I need to connect a number through Coexistence? | [Requirements][req-en] | [Requisitos][req-pt] |
+| Meta says my number is not eligible. What now? | [Not eligible][elig-en] | [Não elegível][elig-pt] |
+| Meta asks me to delete my WhatsApp Business account. Should I? | [Don't][del-en] | [Não apague][del-pt] |
+| Can I connect a German or other EU number? | [Germany and the EU][eu-en] | [Alemanha e UE][eu-pt] |
+| Can my own AI read WhatsApp messages through a webhook? | [Webhook to your AI][ai-en] | [Webhook para a sua IA][ai-pt] |
 
-## Limits you should know before you commit
+Also: the [full Chatwoot guide][docs], [pricing][pricing] and [zapclaw.app][home].
 
-Most of these come from Meta's Coexistence mode, not from ZapClaw, and no provider can
-lift them:
+## Something not working?
 
-- **Throughput is fixed at 20 messages per second.** A higher WhatsApp messaging tier
-  raises the daily unique-recipient count, not the per-second rate. The ZapClaw Free plan
-  is additionally capped at 1 message per second; paid plans run at the full 20. That cap
-  is ours, not Meta's.
-- **Messages the business sends from WhatsApp for Windows or WearOS do not generate
-  webhooks.** Replies sent from the WhatsApp Business app on Android or iOS are
-  reported normally. This is an unavoidable data gap.
-- **No voice or video calls, no group messages, no ephemeral or view-once messages, and
-  no Official Business Account green badge.**
-- Running on the official API removes the ban risk that comes from reverse-engineered
-  WhatsApp Web clients. It does **not** make an account unbannable: Meta can still
-  restrict a WhatsApp Business Account for quality, policy or verification reasons, and
-  ZapClaw surfaces that as a `403` and through the `account.*` webhook family.
-
-## Tested versions
-
-See [`docs/compatibility.md`](docs/compatibility.md). It is honest about which Chatwoot
-releases have actually been run end to end and which have not. If you run a combination
-that is not listed, an issue reporting the result is genuinely useful, especially a
-failure.
-
-## Troubleshooting
-
-Seven failure patterns and their fixes are in
-[`docs/troubleshooting.md`](docs/troubleshooting.md). Start there before reading Chatwoot logs:
-ZapClaw logs every webhook delivery with the raw response Chatwoot returned, which
-usually pinpoints the problem faster.
-
-Opening an issue? Read [`SECURITY.md`](SECURITY.md) first. Issues are public and
-permanently mirrored, so never paste an API key, a signing secret, a real phone number
-or a customer webhook URL into one. `scripts/preflight.sh` prints no key and no signing
-secret, but it does echo the ids you passed it, so redact those if the number is a
-client’s.
-
-## Links
-
-- [ZapClaw](https://zapclaw.app), the WhatsApp gateway this repository configures
-- [Full Chatwoot setup guide](https://zapclaw.app/docs.html#chatwoot)
-- [API and webhook reference](https://zapclaw.app/docs.html)
-- [OpenAPI specification](https://zapclaw.app/openapi.yaml)
-- [Chatwoot](https://www.chatwoot.com/)
-- Portuguese version of this document: [README.pt-BR.md](README.pt-BR.md)
+[`docs/troubleshooting.md`](docs/troubleshooting.md) covers the usual failures: a 401
+from Chatwoot, a 404, *Invalid OAuth access token*, replies that never leave Chatwoot.
+Before opening an issue, read [`SECURITY.md`](SECURITY.md): issues are public, so never
+paste a key, a secret or a real phone number.
 
 ## License
 
@@ -194,3 +170,21 @@ MIT. See [LICENSE](LICENSE).
 
 This repository is maintained by ZapClaw and is not affiliated with or endorsed by
 Chatwoot or Meta. WhatsApp is a trademark of Meta Platforms, Inc.
+
+[home]: https://zapclaw.app/?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[register]: https://app.zapclaw.app/register?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[docs]: https://zapclaw.app/docs.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw#chatwoot
+[docs-app-secret]: https://zapclaw.app/docs.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw#chatwoot-app-secret
+[pricing]: https://zapclaw.app/pricing.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[req-en]: https://zapclaw.app/coexistence-requirements.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[req-pt]: https://zapclaw.app/pt/coexistence-requirements.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[elig-en]: https://zapclaw.app/coexistence-not-eligible.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[elig-pt]: https://zapclaw.app/pt/coexistence-not-eligible.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[del-en]: https://zapclaw.app/coexistence-delete-account.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[del-pt]: https://zapclaw.app/pt/coexistence-delete-account.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[eu-en]: https://zapclaw.app/coexistence-germany-eu.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[eu-pt]: https://zapclaw.app/pt/coexistence-germany-eu.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[ai-en]: https://zapclaw.app/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[ai-pt]: https://zapclaw.app/pt/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[meta-coex]: https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users
+[meta-review]: https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review
