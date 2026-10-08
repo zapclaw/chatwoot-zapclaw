@@ -154,6 +154,8 @@ WhatsApp Business Account for quality, policy or verification reasons.
 | Meta asks me to delete my WhatsApp Business account. Should I? | [Don't][del-en] | [Não apague][del-pt] |
 | Can I connect a German or other EU number? | [Germany and the EU][eu-en] | [Alemanha e UE][eu-pt] |
 | Can my own AI read WhatsApp messages through a webhook? | [Webhook to your AI][ai-en] | [Webhook para a sua IA][ai-pt] |
+| Can self-hosted Chatwoot use the official WhatsApp API without Meta App Review? | [Chatwoot on the official API][cw-en] | [Chatwoot na API oficial][cw-pt] |
+| Why does Chatwoot return 401 Unauthorized to WhatsApp webhooks? | [Causes and fix][cw401-en] | [Causas e solução][cw401-pt] |
 
 Also: the [full Chatwoot guide][docs], [pricing][pricing] and [zapclaw.app][home].
 
@@ -186,5 +188,9 @@ Chatwoot or Meta. WhatsApp is a trademark of Meta Platforms, Inc.
 [eu-pt]: https://zapclaw.app/pt/coexistence-germany-eu.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [ai-en]: https://zapclaw.app/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [ai-pt]: https://zapclaw.app/pt/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw-en]: https://zapclaw.app/chatwoot-whatsapp-official-api.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw-pt]: https://zapclaw.app/pt/chatwoot-whatsapp-official-api.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw401-en]: https://zapclaw.app/chatwoot-whatsapp-webhook-401.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw401-pt]: https://zapclaw.app/pt/chatwoot-whatsapp-webhook-401.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [meta-coex]: https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users
 [meta-review]: https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review

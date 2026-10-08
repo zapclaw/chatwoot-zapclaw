@@ -156,6 +156,8 @@ restringir uma conta do WhatsApp Business por qualidade, política ou verificaç
 | A Meta pediu para apagar minha conta do WhatsApp Business. Devo apagar? | [Não apague][del-pt] | [Don't][del-en] |
 | Posso conectar um número da Alemanha ou de outro país da UE? | [Alemanha e UE][eu-pt] | [Germany and the EU][eu-en] |
 | A minha própria IA pode ler as mensagens do WhatsApp por um webhook? | [Webhook para a sua IA][ai-pt] | [Webhook to your AI][ai-en] |
+| O Chatwoot self-hosted pode usar a API oficial do WhatsApp sem App Review da Meta? | [Chatwoot na API oficial][cw-pt] | [Chatwoot on the official API][cw-en] |
+| Por que o Chatwoot responde 401 Unauthorized aos webhooks do WhatsApp? | [Causas e solução][cw401-pt] | [Causes and fix][cw401-en] |
 
 E também: o [guia completo do Chatwoot][docs] (em inglês), os [preços][pricing] e o
 [zapclaw.app][home].
@@ -189,5 +191,9 @@ nem é endossado por eles. WhatsApp é marca registrada da Meta Platforms, Inc.
 [eu-pt]: https://zapclaw.app/pt/coexistence-germany-eu.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [ai-en]: https://zapclaw.app/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [ai-pt]: https://zapclaw.app/pt/whatsapp-webhook-local-ai.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw-en]: https://zapclaw.app/chatwoot-whatsapp-official-api.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw-pt]: https://zapclaw.app/pt/chatwoot-whatsapp-official-api.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw401-en]: https://zapclaw.app/chatwoot-whatsapp-webhook-401.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
+[cw401-pt]: https://zapclaw.app/pt/chatwoot-whatsapp-webhook-401.html?utm_source=github&utm_medium=referral&utm_campaign=chatwoot-zapclaw
 [meta-coex]: https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users
 [meta-review]: https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review
