@@ -31,8 +31,9 @@ Cloud do Chatwoot já faz isso.
 Escrita para o Chatwoot 4.18 em diante. Versões anteriores: [docs/compatibility.md](docs/compatibility.md)
 (em inglês).
 
-1. **[Crie sua conta no ZapClaw][register]** (plano grátis, sem cartão) e conecte seu
-   número pelo Embedded Signup.
+1. **[Crie sua conta no ZapClaw][register]** (teste grátis de 2.000 mensagens enviadas e
+   recebidas, uma única vez, sem cartão e sem prazo) e conecte seu número pelo Embedded
+   Signup.
 2. **Chaves de API:** crie uma chave para o Chatwoot e copie agora. Ela aparece uma vez só.
 3. **Webhook, seção Chatwoot:** ponha a URL base do seu Chatwoot, por exemplo
    `https://chatwoot.seu-dominio.com`, e salve. O ZapClaw acrescenta

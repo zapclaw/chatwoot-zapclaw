@@ -30,8 +30,8 @@ WhatsApp Cloud channel already does it.
 
 Written for Chatwoot 4.18 and later. Older releases: [docs/compatibility.md](docs/compatibility.md).
 
-1. **[Sign up at ZapClaw][register]** (free plan, no card) and connect your number
-   through Embedded Signup.
+1. **[Sign up at ZapClaw][register]** (free trial of 2,000 messages sent and received,
+   once, with no card and no deadline) and connect your number through Embedded Signup.
 2. **API Keys:** create a key for Chatwoot and copy it now. It is shown once.
 3. **Webhook, Chatwoot section:** set the URL to your Chatwoot base, for example
    `https://chatwoot.your-domain.com`, and save. ZapClaw appends
