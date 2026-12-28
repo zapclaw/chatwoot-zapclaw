@@ -105,7 +105,7 @@ marketing templates accept both forms.
 ## Media downloads return 410
 
 Inbound media is served by `GET /v25.0/{media_id}`, which proxies a short-lived URL on
-Meta's side. Meta expires media after roughly 30 days.
+Meta's side. Meta keeps received media for 7 days.
 
 If Chatwoot holds a media id longer than that, a 410 is the correct and permanent
 answer, not a transient failure to retry. Download and store the bytes at the time the
